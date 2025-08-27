@@ -1,7 +1,26 @@
 import { StatusBar } from 'expo-status-bar';
-import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-
+import { useState } from 'react';
+import { FlatList, StyleSheet, Text, TextInput, Alert, Keyboard, TouchableOpacity, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 export default function App() {
+  const [tasks,setTasks] = useState([]); //Estado para armazenar a lista de tarefas
+  const [newTask,setNewTask] = useState(""); //Estado para o texto da nova tarefa
+  
+  const addTask = () => {
+    if (newTask.trim().length > 0){
+      //Garante que a tarefa não seja vazia
+      setTasks((prevTasks)=>[
+        ...prevTasks,
+        {id: Date.now().toString(), text: newTask.trim(), completed: false }, //Cria uma nova tarefa com id unico
+      ]);
+      setNewTask(""); // Limpar o campo de input
+      Keyboard.dismiss(); // Fecha o teclado do usuário
+    }else{
+      Alert.alert("Atenção", "Por favor, digite uma tarefa.");
+    }
+  };
+
+
   return (
     <View style={styles.container}>
       {/* Cabeçalho */}
@@ -17,20 +36,35 @@ export default function App() {
         <TextInput
         style={styles.input}
         placeholder='Adicionar nova tarefa...'
+        value={newTask}
+        onChangeText={setNewTask}
+        onSubmitEditing={addTask} //Adicioa a tarefa ao pressionar Enter no teclado
         />
-        <TouchableOpacity style={styles.addButton}>
+        <TouchableOpacity style={styles.addButton} onPress={addTask}>
           <Text style={styles.buttonText}>Adicionar</Text>
         </TouchableOpacity>
       </View>
 
-      {/* Lista de tarefas do usuário */}
+        {/* Lista de tarefas do usuário */}
       <FlatList 
-      style={styles.flatList}
-      ListEmptyComponent={()=>(
-        <Text style={styles.emptyListText}>Nenhuma tarefa adicionada ainda.</Text>
-      )}
-      contentContainerStyle={styles.flatListContent}
+       style={styles.flatList}
+       data={tasks}
+       keyExtractor={(item) => item.id}
+       renderItem={({item}) => (
+        <View key={item.id} style={styles.taskItem}>
+          <Text>{item.text}</Text>
+          <TouchableOpacity><Text>🗑️</Text></TouchableOpacity>
+          
+        </View>
+       )}
+        ListEmptyComponent={()=>(
+          <Text style={styles.emptyListText}>
+            Nenhuma tarefa adicionada ainda.
+            </Text>
+        )}
+        contentContainerStyle={styles.flatListContent}
       />
+
       <StatusBar style="auto" />
     </View>
   );
