@@ -1,11 +1,35 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, Alert, Keyboard, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 export default function App() {
   const [tasks,setTasks] = useState([]); //Estado para armazenar a lista de tarefas
   const [newTask,setNewTask] = useState(""); //Estado para o texto da nova tarefa
   
+  useEffect(()=>{
+    const loadTasks = async () =>{
+      try{
+        const savedTasks = await AsyncStorage.getItem("tasks");
+        savedTasks && setTasks(JSON.parse(savedTasks));
+      }catch(error){
+        console.error("Erro ao carregar tarefas:", error);
+      }
+    }
+      loadTasks();
+  },[]);
+
+  useEffect(()=>{
+  const saveTasks = async () =>{
+    try{
+      await AsyncStorage.setItem("tasks",JSON. stringify(tasks))
+    } catch (error) {
+      console.error('Erro ao salvar tarefas:', error);
+    }
+  };
+  saveTasks();
+  },[tasks])
+
+
   const addTask = () => {
     if (newTask.trim().length > 0){
       //Garante que a tarefa não seja vazia
@@ -20,6 +44,43 @@ export default function App() {
     }
   };
 
+const toggleTaskCompleted = (id) => {
+  setTasks((prevTasks)=>
+    prevTasks.map((task)=>
+      task.id === id ? {...task, completed: !task.completed } : task
+    )
+  );
+};
+
+const deleteTask = (id) => {
+  Alert.alert(
+    "Confirmar exclusão",
+    "Tem certeza que deseja excluir essa tarefa?",
+    [
+      {text: "Cancelar", style:"cancel"},
+      {text: "Excluir", style:"destructive",
+         onPress: ()=>
+          setTasks((prevTasks)=> prevTasks.filter((task)=>task.id !== id)),
+      },
+    ]
+  );
+};
+
+const renderList = ({ item }) => (
+  <View style={styles.taskItem} key={item.id}>
+    <TouchableOpacity
+    onPress={() => toggleTaskCompleted(item.id)}
+     style={styles.taskTextContainer}
+     >
+      <Text 
+      style={[styles.taskText, item.completed && styles.completedTaskItem]}>{item.text}</Text>
+    </TouchableOpacity>
+
+    <TouchableOpacity onPress={() => deleteTask(item.id)}>
+      <Text style={styles.taskText}>🗑️</Text>
+    </TouchableOpacity>
+  </View>
+)
 
   return (
     <View style={styles.container}>
@@ -50,13 +111,14 @@ export default function App() {
        style={styles.flatList}
        data={tasks}
        keyExtractor={(item) => item.id}
-       renderItem={({item}) => (
-        <View key={item.id} style={styles.taskItem}>
-          <Text>{item.text}</Text>
-          <TouchableOpacity><Text>🗑️</Text></TouchableOpacity>
+       renderItem={renderList}
+      //  renderItem={({item}) => (
+      //   <View key={item.id} style={styles.taskItem}>
+      //     <Text>{item.text}</Text>
+      //     <TouchableOpacity><Text>🗑️</Text></TouchableOpacity>
           
-        </View>
-       )}
+      //   </View>
+      //  )}
         ListEmptyComponent={()=>(
           <Text style={styles.emptyListText}>
             Nenhuma tarefa adicionada ainda.
